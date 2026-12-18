@@ -19,7 +19,8 @@ from pathlib import Path
 MAX_BYTES = 200 * 1024 * 1024
 CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 NS = {"e": "http://schemas.microsoft.com/win/2004/08/events/event"}
-SUSPICIOUS_PROC = re.compile(r"\\(mimikatz|procdump|psexec|nc|ncat|wce|pwdump)[^\\]*\.exe$|\\(certutil|bitsadmin|mshta|regsvr32|rundll32)\.exe$", re.I)
+SUSPICIOUS_PROC = re.compile(r"\\(mimikatz|procdump|psexec|nc|ncat|wce|pwdump)[^\\]*\.exe$", re.I)
+LOLBIN_PROC = re.compile(r"\\(certutil|bitsadmin|mshta|regsvr32|rundll32)\.exe$", re.I)
 XML_DECL = re.compile(r"<\?xml[^>]*\?>")
 ADMIN_GROUPS = re.compile(r"administrators|yöneticiler|domain admins", re.I)
 
@@ -71,6 +72,8 @@ def analyze(events: list[dict], fail_threshold: int = 5) -> list[tuple[str, str]
             findings.append(("YÜKSEK", f"{e['time'][:19]} denetim/olay günlüğü SİLİNDİ (iz örtme belirtisi)"))
         elif eid == "4688" and SUSPICIOUS_PROC.search(d.get("NewProcessName", "")):
             findings.append(("YÜKSEK", f"{e['time'][:19]} şüpheli süreç: {clean(d.get('NewProcessName'))} (yapan: {clean(d.get('SubjectUserName'))})"))
+        elif eid == "4688" and LOLBIN_PROC.search(d.get("NewProcessName", "")):
+            findings.append(("ORTA", f"{e['time'][:19]} LOLBin çalıştı (meşru olabilir, komut satırını incele): {clean(d.get('NewProcessName'))} (yapan: {clean(d.get('SubjectUserName'))})"))
         elif eid in {"4697", "7045"}:
             findings.append(("ORTA", f"{e['time'][:19]} yeni servis kuruldu: {clean(d.get('ServiceName'))} -> {clean(d.get('ServiceFileName') or d.get('ImagePath'))}"))
     for src, n in fails.most_common():

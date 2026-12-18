@@ -40,6 +40,12 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.parse_events(bomb)
 
+    def test_lolbin_is_medium_not_high(self):
+        ev = [{"id": "4688", "time": "2026-12-18T09:00:00", "computer": "PC",
+               "data": {"NewProcessName": "C:\\Windows\\System32\\rundll32.exe", "SubjectUserName": "ali"}}]
+        f = w.analyze(ev)
+        self.assertEqual([l for l, _ in f], ["ORTA"])
+
     def test_cli(self):
         self.assertEqual(w.main([str(S)]), 1)
         self.assertEqual(w.main([str(S.parent / "yok.xml")]), 2)
